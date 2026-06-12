@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaikarai — 6–10 AM Deep Work</title>
+<style>
+  :root{
+    --night:#0c0f1f;
+    --indigo:#1a2038;
+    --dawn:#2b2a4a;
+    --gold:#e8b34b;
+    --gold-soft:rgba(232,179,75,.14);
+    --rose:#d97a6c;
+    --text:#ece7da;
+    --muted:#8d8aa3;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:linear-gradient(180deg,var(--night) 0%,var(--indigo) 55%,var(--dawn) 100%);
+    min-height:100vh;color:var(--text);
+    padding:32px 18px 80px;
+  }
+  .wrap{max-width:680px;margin:0 auto}
+  header{text-align:center;margin-bottom:34px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+  h1{font-size:clamp(30px,6vw,44px);font-weight:400;font-style:italic;letter-spacing:.01em}
+  .sub{color:var(--muted);font-size:14px;margin-top:8px;font-style:italic}
+
+  /* ---- horizon clock ---- */
+  .horizon{position:relative;height:120px;margin:26px 0 8px;border-bottom:1px solid rgba(232,179,75,.35);overflow:hidden}
+  .sun{position:absolute;width:54px;height:54px;border-radius:50%;
+    background:radial-gradient(circle at 38% 35%,#ffd98a,var(--gold) 60%,#b9822b);
+    box-shadow:0 0 50px 14px rgba(232,179,75,.35);left:50%;transform:translateX(-50%);
+    transition:bottom 1s ease}
+  .horizon .hours{position:absolute;bottom:6px;width:100%;display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:10px;color:var(--muted);padding:0 4px}
+  .now-line{font-family:var(--mono);font-size:12px;color:var(--gold);text-align:center;margin-bottom:30px}
+
+  /* ---- panels ---- */
+  .panel{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+    border-radius:14px;padding:22px;margin-bottom:22px;backdrop-filter:blur(6px)}
+  .panel h2{font-size:13px;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;
+    color:var(--gold);font-weight:500;margin-bottom:16px}
+
+  /* ---- task input ---- */
+  .task-row{display:flex;gap:10px;margin-bottom:10px}
+  input[type=text]{flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);
+    border-radius:9px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:15px}
+  input[type=text]:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
+  select{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:9px;
+    color:var(--text);font-family:var(--mono);font-size:12px;padding:0 10px}
+  button{cursor:pointer;font-family:var(--mono);border:none;border-radius:9px;font-size:13px}
+  .btn-gold{background:var(--gold);color:#1a1408;padding:12px 18px;font-weight:700}
+  .btn-gold:hover{background:#f3c463}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.15);padding:8px 12px}
+  .btn-ghost:hover{color:var(--text);border-color:var(--gold)}
+  .hint{font-size:12px;color:var(--muted);font-style:italic}
+
+  /* ---- blocks ---- */
+  .block{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  .block:last-child{border-bottom:none}
+  .block .time{font-family:var(--mono);font-size:12px;color:var(--gold);min-width:92px;padding-top:3px}
+  .block .body{flex:1}
+  .block .body .label{font-size:15px}
+  .block.break .label{color:var(--muted);font-style:italic;font-size:13px}
+  .block .sub-list{margin-top:6px}
+  .subtask{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:3px 0}
+  .subtask input{accent-color:var(--gold)}
+  .subtask.done span{text-decoration:line-through;opacity:.5}
+  .block .actions{display:flex;gap:6px}
+  .icon-btn{background:transparent;border:none;color:var(--muted);font-size:14px;padding:4px}
+  .icon-btn:hover{color:var(--gold)}
+  .block.active-block{background:var(--gold-soft);border-radius:10px;padding-left:10px;padding-right:10px}
+  .empty{color:var(--muted);font-style:italic;font-size:14px;text-align:center;padding:14px 0}
+
+  /* ---- timer ---- */
+  .timer-wrap{text-align:center}
+  .timer{font-family:var(--mono);font-size:clamp(52px,12vw,76px);letter-spacing:.04em;
+    color:var(--gold);text-shadow:0 0 30px rgba(232,179,75,.3);font-weight:300;margin:6px 0 4px}
+  .timer-task{font-style:italic;color:var(--muted);font-size:14px;min-height:20px;margin-bottom:14px}
+  .timer-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .mode-row{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+  .mode-row button{padding:6px 14px;border-radius:20px;background:transparent;
+    border:1px solid rgba(255,255,255,.15);color:var(--muted);font-size:12px}
+  .mode-row button.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+
+  /* ---- music ---- */
+  .music-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .music-card{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:10px;
+    padding:12px;cursor:pointer;transition:border-color .2s}
+  .music-card:hover{border-color:var(--gold)}
+  .music-card .g{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:5px}
+  .music-card .t{font-size:13px;line-height:1.4}
+  .music-card a{color:var(--text);text-decoration:none}
+  .music-card:hover a{color:var(--gold)}
+
+  .idea-box{background:rgba(0,0,0,.25);border-left:3px solid var(--gold);border-radius:0 9px 9px 0;
+    padding:14px 16px;font-style:italic;font-size:14px;line-height:1.6;margin-top:12px;min-height:48px}
+
+  @media (prefers-reduced-motion:reduce){.sun{transition:none}}
+  @media(max-width:480px){.block .time{min-width:74px;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">வைகறை · The Hour Before Others Wake</div>
+    <h1>Dawn Focus</h1>
+    <div class="sub">Plan the full day. Guard the golden window: 6–10 AM.</div>
+    <div class="now-line" id="streakLine" style="margin-top:10px;margin-bottom:0"></div>
+  </header>
+
+  <div class="horizon">
+    <div class="golden" style="position:absolute;left:0;top:0;bottom:0;width:25%;background:var(--gold-soft);border-right:1px dashed rgba(232,179,75,.4)"></div>
+    <div class="sun" id="sun" style="bottom:-30px"></div>
+    <div class="hours"><span>6 AM</span><span>10</span><span>2 PM</span><span>6</span><span>10 PM</span></div>
+  </div>
+  <div class="now-line" id="nowLine"></div>
+
+  <!-- TASKS -->
+  <div class="panel">
+    <h2>① Plan the day</h2>
+    <div class="task-row">
+      <input type="text" id="taskInput" placeholder="e.g. The Vestly homepage copy, Kalki CTR audit…">
+      <button class="btn-gold" onclick="addTask()">Add</button>
+    </div>
+    <div class="task-row" style="margin-top:2px">
+      <select id="startSel" style="flex:1;padding:10px"></select>
+      <select id="durSel" style="flex:1;padding:10px">
+        <option value="30">30 min</option>
+        <option value="50" selected>50 min</option>
+        <option value="60">1 hour</option>
+        <option value="90">1.5 hours</option>
+        <option value="120">2 hours</option>
+      </select>
+    </div>
+    <div class="hint">Pick a start time and duration. 6–10 AM slots glow gold — protect them for your hardest work.</div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-ghost" onclick="suggestSplit()">✦ Split my task into steps</button>
+      <button class="btn-ghost" onclick="clearAll()">Clear plan</button>
+    </div>
+    <div class="idea-box" id="ideaBox" style="display:none"></div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="panel">
+    <h2>② Your day map</h2>
+    <div id="schedule"><div class="empty">Add your first task — the day builds itself.</div></div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="panel timer-wrap">
+    <h2>③ Focus timer</h2>
+    <div class="mode-row">
+      <button id="m25" onclick="setMode(25)">25 min</button>
+      <button id="m50" class="on" onclick="setMode(50)">50 min</button>
+      <button id="m60" onclick="setMode(60)">1 hour</button>
+      <button id="m120" onclick="setMode(120)">2 hours</button>
+      <button id="m10" onclick="setMode(10)">break</button>
+    </div>
+    <div class="timer" id="timerDisplay">50:00</div>
+    <div class="timer-task" id="timerTask">Pick a block, press start.</div>
+    <div class="timer-controls">
+      <button class="btn-gold" id="startBtn" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn-ghost" onclick="resetTimer()">Reset</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel">
+    <h2>⑤ Past days</h2>
+    <div id="historyList"><div class="empty">Your first completed morning will appear here.</div></div>
+  </div>
+
+  <!-- MUSIC -->
+  <div class="panel">
+    <h2>④ Sound for the hour</h2>
+    <div class="music-grid">
+      <div class="music-card"><div class="g">Hindustani · 6 AM</div><div class="t"><a href="https://music.apple.com/in/search?term=raag%20ahir%20bhairav%20instrumental" target="_blank">Raag Ahir Bhairav — morning raga</a></div></div>
+      <div class="music-card"><div class="g">Tamil</div><div class="t"><a href="https://music.apple.com/in/search?term=ilaiyaraaja%20how%20to%20name%20it" target="_blank">Ilaiyaraaja — How to Name It</a></div></div>
+      <div class="music-card"><div class="g">Sufi</div><div class="t"><a href="https://music.apple.com/in/search?term=nusrat%20fateh%20ali%20khan%20allah%20hoo" target="_blank">Nusrat — Allah Hoo</a></div></div>
+      <div class="music-card"><div class="g">Zimmer mode</div><div class="t"><a href="https://music.apple.com/in/search?term=hans%20zimmer%20the%20dark%20knight%20soundtrack" target="_blank">The Dark Knight OST — Hans Zimmer</a></div></div>
+      <div class="music-card"><div class="g">EDM · flow</div><div class="t"><a href="https://music.apple.com/in/search?term=lane%208%20brightest%20lights" target="_blank">Lane 8 — Brightest Lights</a></div></div>
+      <div class="music-card"><div class="g">Deadline sprint</div><div class="t"><a href="https://music.apple.com/in/search?term=interstellar%20no%20time%20for%20caution" target="_blank">No Time for Caution — Interstellar</a></div></div>
+    </div>
+    <div class="hint" style="margin-top:12px">Tip: open each, tap ＋ to add to one "Dawn Focus" playlist in Apple Music — one-time setup, then a single playlist forever.</div>
+  </div>
+</div>
+
+<script>
+// ---------- persistent daily state ----------
+const KEY='dawnFocus.v1';
+let tasks = [];
+let store = {date:todayStr(), tasks:[], history:[], streak:0, lastDone:null};
+let timer = {mode:50, left:50*60, running:false, iv:null};
+
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) store = JSON.parse(raw);
+  }catch(e){}
+  // daily rollover: archive yesterday's plan, start fresh
+  if(store.date !== todayStr()){
+    if(store.tasks && store.tasks.length){
+      const doneSubs = store.tasks.reduce((a,t)=>a+t.subtasks.filter(s=>s.done).length,0);
+      const totalSubs = store.tasks.reduce((a,t)=>a+t.subtasks.length,0);
+      store.history.unshift({date:store.date, tasks:store.tasks.map(t=>t.label), done:doneSubs, total:totalSubs});
+      store.history = store.history.slice(0,14); // keep 2 weeks
+      // streak: any checked subtask (or any task at all) counts as a worked morning
+      if(doneSubs>0 || totalSubs===0){
+        const yest = new Date(); yest.setDate(yest.getDate()-1);
+        const yestStr = yest.getFullYear()+'-'+String(yest.getMonth()+1).padStart(2,'0')+'-'+String(yest.getDate()).padStart(2,'0');
+        store.streak = (store.date===yestStr && store.lastDone) ? store.streak+1 : 1;
+        store.lastDone = store.date;
+      }
+    }
+    store.date = todayStr();
+    store.tasks = [];
+  }
+  tasks = store.tasks;
+}
+function save(){
+  store.tasks = tasks;
+  try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
+}
+
+function renderStreak(){
+  const el=document.getElementById('streakLine');
+  el.textContent = store.streak>0 ? '🔥 '+store.streak+'-morning streak' : 'Day one. Start the streak.';
+}
+function renderHistory(){
+  const el=document.getElementById('historyList');
+  if(!store.history.length){ el.innerHTML='<div class="empty">Your first completed morning will appear here.</div>'; return; }
+  el.innerHTML = store.history.map(h=>
+    `<div class="block"><div class="time">${h.date.slice(5)}</div><div class="body"><div class="label" style="font-size:13px">${h.tasks.map(esc).join(' · ')}</div><div class="hint">${h.total?h.done+'/'+h.total+' steps done':'planned'}</div></div></div>`
+  ).join('');
+}
+
+function blocksUsed(){ return tasks.reduce((a,t)=>a+t.blocks,0); }
+
+// populate start times: 5:00 AM to 11:00 PM in 30-min steps
+(function(){
+  const sel=document.getElementById('startSel');
+  for(let m=5*60;m<=23*60;m+=30){
+    const o=document.createElement('option');
+    o.value=m; o.textContent=fmt(m);
+    if(m===6*60) o.selected=true;
+    sel.appendChild(o);
+  }
+})();
+function fmt(mins){
+  let h=Math.floor(mins/60), m=mins%60, ap=h>=12?'PM':'AM';
+  let h12=h%12; if(h12===0)h12=12;
+  return h12+':'+String(m).padStart(2,'0')+' '+ap;
+}
+
+function addTask(){
+  const inp = document.getElementById('taskInput');
+  const label = inp.value.trim();
+  const start = parseInt(document.getElementById('startSel').value);
+  const dur = parseInt(document.getElementById('durSel').value);
+  if(!label) return;
+  // overlap check
+  const clash = tasks.find(t => start < t.start+t.dur && t.start < start+dur);
+  if(clash){ alert('Overlaps with “'+clash.label+'” ('+fmt(clash.start)+'–'+fmt(clash.start+clash.dur)+'). Pick another slot.'); return; }
+  tasks.push({id:Date.now(), label, start, dur, subtasks:[]});
+  tasks.sort((a,b)=>a.start-b.start);
+  inp.value='';
+  // auto-advance start dropdown to end of this task
+  const sel=document.getElementById('startSel');
+  const next=[...sel.options].find(o=>parseInt(o.value)>=start+dur);
+  if(next) next.selected=true;
+  render();
+}
+document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTask()});
+
+function removeTask(id){ tasks = tasks.filter(t=>t.id!==id); render(); }
+function clearAll(){ if(confirm('Clear the whole plan?')){tasks=[];render();} }
+
+// auto-split a task into actionable steps using simple heuristics
+const SPLIT_TEMPLATES = {
+  write:["Rough outline — 5 bullet points only","Ugly first draft, no editing","Edit pass: cut 20%, sharpen the opening","Final read aloud + publish/send"],
+  build:["Define the one feature that matters today","Skeleton/scaffold first, no styling","Make it work end-to-end (ugly is fine)","Polish + test the happy path"],
+  audit:["Pull the data / open all tabs needed","Scan & note top 5 findings only","Rank findings by impact","Write the 3 recommendations"],
+  pitch:["List what the client actually cares about","Draft the core slide/argument","Add proof (numbers, screenshots)","Tighten + rehearse opening line"],
+  default:["Define 'done' in one sentence","Do the hardest 20% first","Push through the messy middle","Finish + ship something visible"]
+};
+function suggestSplit(){
+  const last = tasks[tasks.length-1];
+  const box = document.getElementById('ideaBox');
+  if(!last){ box.style.display='block'; box.textContent='Add a task first — then I\'ll break it into steps.'; return; }
+  const l = last.label.toLowerCase();
+  let key='default';
+  if(/write|blog|post|copy|article|script|email/.test(l)) key='write';
+  else if(/build|code|app|feature|fix|deploy|dev/.test(l)) key='build';
+  else if(/audit|analy|review|gsc|seo|data|report/.test(l)) key='audit';
+  else if(/pitch|deck|client|proposal|present/.test(l)) key='pitch';
+  last.subtasks = SPLIT_TEMPLATES[key].map(t=>({t,done:false}));
+  box.style.display='block';
+  box.textContent = '“'+last.label+'” split into 4 steps. Check them off as you go — momentum is the strategy.';
+  render();
+}
+
+function toggleSub(tid,i){
+  const t = tasks.find(x=>x.id===tid);
+  t.subtasks[i].done = !t.subtasks[i].done;
+  render();
+}
+
+function render(){
+  save(); renderStreak(); renderHistory();
+  const sch = document.getElementById('schedule');
+  if(!tasks.length){ sch.innerHTML = '<div class="empty">Add your first task — the day builds itself.</div>'; return; }
+  const now = new Date(); const nowMin = now.getHours()*60+now.getMinutes();
+  let html='';
+  tasks.forEach((t,idx)=>{
+    const end = t.start+t.dur;
+    const active = nowMin>=t.start && nowMin<end;
+    const golden = t.start>=360 && t.start<600;
+    let subs='';
+    if(t.subtasks.length){
+      subs = '<div class="sub-list">'+t.subtasks.map((s,i)=>
+        `<label class="subtask ${s.done?'done':''}"><input type="checkbox" ${s.done?'checked':''} onchange="toggleSub(${t.id},${i})"><span>${esc(s.t)}</span></label>`).join('')+'</div>';
+    }
+    html += `<div class="block ${active?'active-block':''}" ${golden?'style="border-left:3px solid var(--gold);padding-left:11px"':''}>
+      <div class="time">${fmt(t.start)}<br>– ${fmt(end)}</div>
+      <div class="body"><div class="label">${esc(t.label)}${golden?' <span style=\"color:var(--gold);font-size:11px\">✦</span>':''}</div>${subs}</div>
+      <div class="actions">
+        <button class="icon-btn" title="Focus this (${t.dur} min)" onclick="focusTask(${t.id})">⏱</button>
+        <button class="icon-btn" title="Remove" onclick="removeTask(${t.id})">✕</button>
+      </div></div>`;
+    const next = tasks[idx+1];
+    if(next && next.start - end >= 10 && next.start - end <= 60)
+      html += `<div class="block break"><div class="time">${fmt(end)}<br>– ${fmt(next.start)}</div><div class="body"><div class="label">${next.start-end} min — walk, water, no phone</div></div></div>`;
+  });
+  sch.innerHTML = html;
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+// ---------- timer ----------
+const MODES=[25,50,60,120,10];
+function setMode(m){
+  timer.mode=m; timer.left=m*60; stopTimer(); updateTimer();
+  MODES.forEach(x=>{const b=document.getElementById('m'+x); if(b)b.classList.remove('on')});
+  const btn=document.getElementById('m'+m); if(btn)btn.classList.add('on');
+}
+function focusTask(id){
+  const t = tasks.find(x=>x.id===id); if(!t) return;
+  document.getElementById('timerTask').textContent = t.label + ' · ' + t.dur + ' min';
+  timer.mode=t.dur; timer.left=t.dur*60; stopTimer(); updateTimer();
+  MODES.forEach(x=>{const b=document.getElementById('m'+x); if(b)b.classList.remove('on')});
+  const btn=document.getElementById('m'+t.dur); if(btn)btn.classList.add('on');
+  window.scrollTo({top:document.querySelector('.timer-wrap').offsetTop-20,behavior:'smooth'});
+}
+function toggleTimer(){
+  if(timer.running){ stopTimer(); return; }
+  timer.running=true;
+  document.getElementById('startBtn').textContent='⏸ Pause';
+  timer.iv=setInterval(()=>{
+    timer.left--;
+    if(timer.left<=0){
+      stopTimer(); timer.left=0;
+      document.getElementById('timerTask').textContent='Block done. Stand up. Water. Back in 10.';
+      try{ new AudioContext(); beep(); }catch(e){}
+    }
+    updateTimer();
+  },1000);
+}
+function stopTimer(){ timer.running=false; clearInterval(timer.iv); document.getElementById('startBtn').textContent='▶ Start'; }
+function resetTimer(){ stopTimer(); timer.left=timer.mode*60; updateTimer(); }
+function updateTimer(){
+  const m=Math.floor(timer.left/60), s=timer.left%60;
+  document.getElementById('timerDisplay').textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  document.title = timer.running ? `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} — Dawn Focus` : 'Vaikarai — 6–10 AM Deep Work';
+}
+function beep(){
+  const ctx=new AudioContext(), o=ctx.createOscillator(), g=ctx.createGain();
+  o.connect(g); g.connect(ctx.destination); o.frequency.value=660; g.gain.value=.12;
+  o.start(); setTimeout(()=>{o.stop();ctx.close()},700);
+}
+
+// ---------- sun position ----------
+function updateSun(){
+  const now=new Date(); const mins=now.getHours()*60+now.getMinutes();
+  const start=6*60, end=22*60;
+  const sun=document.getElementById('sun');
+  let pct=(mins-start)/(end-start);
+  pct=Math.max(-0.1,Math.min(1.1,pct));
+  // arc: rises, peaks midday, sets
+  const height = -30 + Math.sin(Math.max(0,Math.min(1,pct))*Math.PI)*95;
+  sun.style.bottom = height + 'px';
+  sun.style.left = (8 + pct*84) + '%';
+  const nl=document.getElementById('nowLine');
+  const goldEnd=10*60;
+  if(mins<start) nl.textContent='Day starts at 6:00 AM — the golden window comes first.';
+  else if(mins<goldEnd) nl.textContent='✦ Golden window — ' + (goldEnd-mins) + ' minutes of undisturbed time left.';
+  else if(mins<end) nl.textContent='Golden window closed. ' + Math.round((end-mins)/60*10)/10 + ' hours of day remaining.';
+  else nl.textContent='Day done. Plan tomorrow before you sleep.';
+}
+load(); updateSun(); setInterval(updateSun,60000); updateTimer(); render();
+</script>
+</body>
+</html>
